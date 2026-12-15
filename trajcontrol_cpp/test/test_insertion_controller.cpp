@@ -74,3 +74,55 @@ TEST(InsertionController, FinalStep)
   tip(1) -= 0.01;
   EXPECT_FALSE(controller.isFinalStep(tip));
 }
+
+TEST(InsertionController, MovedTarget)
+{
+  // Three steps of the reference insertion, then the same next step with and without a moved target
+  auto controller = makeController();
+  for (size_t i = 0; i < 3; ++i) {
+    const auto & row = reference::kSteps[i];
+    Vector5 tip;
+    tip << row[3], row[4], row[5], row[6], row[7];
+    controller.nextStep(Vector3(row[0], row[1], row[2]), tip);
+  }
+  const auto & row = reference::kSteps[3];
+  const Vector3 robot(row[0], row[1], row[2]);
+  Vector5 tip;
+  tip << row[3], row[4], row[5], row[6], row[7];
+  const Vector3 entry = controller.skinEntry();
+
+  auto unchanged = controller;
+  const StepCommand same = unchanged.nextStep(robot, tip);
+  for (const Vector3 & offset : {Vector3(2.0, 0.0, 0.0), Vector3(-2.0, 0.0, 0.0), Vector3(0.0, 0.0, 2.0), Vector3(0.0, 0.0, -2.0)}) {
+    auto moved = controller;
+    moved.setTarget(controller.target() + offset);
+    EXPECT_TRUE(moved.skinEntry().isApprox(entry));  // the needle pivots at the same place
+    EXPECT_EQ(moved.totalSteps(), controller.totalSteps());  // same depth
+    const StepCommand step = moved.nextStep(robot, tip);
+    ASSERT_TRUE(step.prediction && same.prediction);
+    // The predicted final tip moves toward the new target
+    const Vector3 shift = step.prediction->tip.back().head<3>() - same.prediction->tip.back().head<3>();
+    EXPECT_GT(shift.dot(offset), 0.0) << "offset " << offset.transpose();
+    EXPECT_TRUE(step.tip_error.head<3>().isApprox(tip.head<3>() - (controller.target() + offset)));
+  }
+}
+
+TEST(InsertionController, MovedTargetDepth)
+{
+  auto controller = makeController();
+  Vector5 tip;
+  tip << reference::kSteps[0][3], reference::kSteps[0][4], reference::kSteps[0][5], reference::kSteps[0][6],
+    reference::kSteps[0][7];
+  controller.nextStep(Vector3(reference::kSteps[0][0], reference::kSteps[0][1], reference::kSteps[0][2]), tip);
+  const double step = reference::kInsertionStep;
+
+  // Deeper: more steps; shallower but past the insertion so far: fewer
+  controller.setTarget(controller.target() + Vector3(0.0, 2.0 * step, 0.0));
+  EXPECT_EQ(controller.totalSteps(), reference::kTotalSteps + 2);
+  controller.setTarget(Vector3(controller.target().x(), controller.insertedDepth() + 0.5 * step, controller.target().z()));
+  EXPECT_EQ(controller.totalSteps(), 2);  // ceil((1 + 0.5) steps from the skin entry)
+  // Not deeper than the insertion so far: refused, and the target is kept
+  const Vector3 kept = controller.target();
+  EXPECT_THROW(controller.setTarget(Vector3(kept.x(), controller.insertedDepth(), kept.z())), std::invalid_argument);
+  EXPECT_TRUE(controller.target().isApprox(kept));
+}

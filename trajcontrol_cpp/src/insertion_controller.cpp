@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <cstdio>
+#include <string>
 
 namespace trajcontrol_cpp
 {
@@ -22,7 +24,28 @@ void InsertionController::setPlan(const Vector3 & target, const Vector3 & entry)
   skin_entry_ = Vector3(target.x(), entry.y(), target.z());
   total_steps_ = static_cast<int>(std::ceil((target_.y() - skin_entry_.y()) / options_.insertion_step));
   step_ = 0;
+  inserted_depth_ = skin_entry_.y();
   has_plan_ = true;
+}
+
+void InsertionController::setTarget(const Vector3 & target)
+{
+  if (!has_plan_) {
+    throw std::logic_error("InsertionController::setTarget: no plan");
+  }
+  if (target.y() <= insertedDepth()) {
+    char depth[32];
+    std::snprintf(depth, sizeof(depth), "%.1f", insertedDepth());
+    throw std::invalid_argument(std::string("the target must be deeper than the insertion so far (") + depth +
+      " mm): the steps cannot pull the needle back");
+  }
+  target_ = target;
+  total_steps_ = std::max(step_, static_cast<int>(std::ceil((target_.y() - skin_entry_.y()) / options_.insertion_step)));
+}
+
+double InsertionController::insertedDepth() const
+{
+  return inserted_depth_;
 }
 
 Vector3 InsertionController::lineUpCommand(const Vector3 & robot) const
@@ -77,6 +100,7 @@ StepCommand InsertionController::nextStep(const Vector3 & robot, const Vector5 &
     result.command = Vector3(robot.x(), step_depth, robot.z());
   }
 
+  inserted_depth_ = result.command.y();
   result.saturated_horizontal = std::abs(std::abs(result.command.x() - skin_entry_.x()) - limit) < 1e-9;
   result.saturated_vertical = std::abs(std::abs(result.command.z() - skin_entry_.z()) - limit) < 1e-9;
   return result;
@@ -94,6 +118,7 @@ void InsertionController::reset()
   target_ = skin_entry_ = Vector3::Zero();
   total_steps_ = 0;
   step_ = 0;
+  inserted_depth_ = 0.0;
 }
 
 }  // namespace trajcontrol_cpp

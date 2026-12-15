@@ -44,8 +44,9 @@ Jacobian loadJacobianCsv(const std::string & path)
   std::string line;
   int row = 0;
   while (std::getline(file, line)) {
-    if (line.find_first_not_of(" \t\r") == std::string::npos) {
-      continue;
+    const size_t first = line.find_first_not_of(" \t\r");
+    if (first == std::string::npos || line[first] == '#') {
+      continue;  // blank or comment
     }
     if (row >= 5) {
       throw std::runtime_error("Jacobian file " + path + " has more than 5 rows");
