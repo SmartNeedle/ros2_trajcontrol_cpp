@@ -22,6 +22,7 @@ string message          # what happened last, for the user
 bool message_is_error   # message reports a failure or a refused command
 
 bool robot_busy         # a move is in progress
+bool controller_active  # the trajcontrol controller holds the robot's joints (ros2_control): moves need it
 
 # Plan
 geometry_msgs/Point target

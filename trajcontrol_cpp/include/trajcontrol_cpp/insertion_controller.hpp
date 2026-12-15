@@ -45,12 +45,21 @@ struct StepCommand
 //      then command the next step: a straight push first, then insertion_step deeper with the
 //      lateral correction from solveStep(), and no correction for the last steps.
 //   5. isFinalStep() after each step: stop when the tip is within one step of the target depth.
+// setTarget() moves the target during the insertion (e.g. to follow tissue motion): the next steps
+// aim for it, from the same skin entry.
 class InsertionController
 {
 public:
   InsertionController(const Jacobian & initial_jacobian, const InsertionOptions & options);
 
   void setPlan(const Vector3 & target, const Vector3 & entry);
+
+  // A new target once the plan is set: the next steps' corrections aim for it, and the number of steps
+  // follows its depth. The skin entry stays: the needle pivots there, and the safe limit is around it.
+  // Throws std::invalid_argument if the target is not deeper than the insertion already is (the steps
+  // would pull the needle back).
+  void setTarget(const Vector3 & target);
+  double insertedDepth() const;  // depth of the last step command, the skin entry before any [mm]
   bool hasPlan() const {return has_plan_;}
   const Vector3 & target() const {return target_;}
   const Vector3 & skinEntry() const {return skin_entry_;}
@@ -80,6 +89,7 @@ private:
   Vector3 skin_entry_ = Vector3::Zero();
   int total_steps_ = 0;
   int step_ = 0;
+  double inserted_depth_ = 0.0;  // the depth of the last step command [mm]
 };
 
 }  // namespace trajcontrol_cpp

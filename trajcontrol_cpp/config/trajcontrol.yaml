@@ -1,25 +1,30 @@
-# trajcontrol_cpp parameters. Lengths in mm, as the robot's move action, unless noted.
+# trajcontrol_cpp parameters. Lengths in mm (robot frame: joint positions x 1000) unless noted.
+
+# The ros2_control controller, loaded into the robot's controller manager by trajcontrol.launch.py
 trajcontrol:
   ros__parameters:
+    type: trajcontrol_cpp/TrajcontrolController
+    joints: ["horizontal_joint", "insertion_joint", "vertical_joint"]  # robot x, y, z: position interfaces
     base_frame: "base_link"
     target_topic: "/planning/target"           # geometry_msgs/PointStamped, any TF frame [m]
     skin_entry_topic: "/planning/skin_entry"   # geometry_msgs/PointStamped, any TF frame [m]
     tip_topic: "/needle/state/tip"
-    joint_states_topic: "/joint_states"
-    joint_names: ["horizontal_joint", "insertion_joint", "vertical_joint"]  # robot x, y, z
-    move_action: "/stage/move_and_observe"
+    joint_states_topic: "/joint_states"  # the robot position while the controller is inactive
     tip_timeout_s: 1.0         # a step needs a tip at most this old [s]
     next_step_preview_period_s: 0.2  # recompute the next step's preview (status next_*) at most this often [s]
+    move_timeout_s: 30.0       # a move fails if the joints are not within move_tolerance by then [s]
 
     # Controller, as the original trajcontrol (controller_mpc.py, estimator.py)
     horizon: 8                 # H
-    insertion_step: 5.0        # smartneedle_mpc.launch.py default
+    # insertion_step [mm]: the insertion_step argument of trajcontrol.launch.py (default 5.0, as
+    # smartneedle_mpc.launch.py). Not here: this file would override the launch argument.
     safe_limit: 6.0            # SAFE_LIMIT: maximum lateral correction around the skin entry
     move_tolerance: 0.5        # GALIL_ERR: position tolerance of each move
     alpha: 0.65                # Jacobian update gain
     weights: [1.0, 1.0, 3.5, 3.5]  # tip error weights: x, z, horizontal angle, vertical angle
     smoothness_weight: 0.0     # weight of lateral moves between steps (obj2, unused in the original)
-    jacobian_file: ""          # initial Jacobian; empty: config/jacobian_initial.csv of this package
+    # initial_jacobian comes from the launch argument of the same name (as a parameter here, it would
+    # override the launch argument): default, straight (config/jacobian_<name>.csv) or a CSV file's path
 
 needle_tip:
   ros__parameters:

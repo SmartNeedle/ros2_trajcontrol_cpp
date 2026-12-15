@@ -1,0 +1,9 @@
+<library path="trajcontrol_controller">
+  <class name="trajcontrol_cpp/TrajcontrolController" type="trajcontrol_cpp::TrajcontrolController"
+         base_class_type="controller_interface::ControllerInterface">
+    <description>
+      Needle insertion with lateral corrections from the shape-sensing needle (trajcontrol), commanding
+      the SmartTemplate robot's joint positions.
+    </description>
+  </class>
+</library>

@@ -12,7 +12,12 @@
 
   <depend>eigen</depend>
   <depend>rclcpp</depend>
-  <depend>rclcpp_action</depend>
+  <depend>rclcpp_lifecycle</depend>
+  <depend>controller_interface</depend>
+  <depend>hardware_interface</depend>
+  <depend>pluginlib</depend>
+  <depend>realtime_tools</depend>
+  <depend>urdf</depend>
   <depend>ament_index_cpp</depend>
   <depend>geometry_msgs</depend>
   <depend>sensor_msgs</depend>
@@ -20,11 +25,11 @@
   <depend>tf2</depend>
   <depend>tf2_ros</depend>
   <depend>tf2_eigen</depend>
-  <depend>smart_template_interfaces</depend>
   <depend>trajcontrol_cpp_interfaces</depend>
 
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <exec_depend>controller_manager</exec_depend>
 
   <test_depend>ament_cmake_gtest</test_depend>
 
